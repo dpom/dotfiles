@@ -89,9 +89,13 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
 (advice-add 'jit-lock--antiblink-post-command :around #'local/safe-hl-line-highlight)
 
 (defun local/safe-jit-lock-function (orig-fun start &rest args)
-  "Asigură-te că `jit-lock-function` primește un integer, nu un marker."
-  (let ((safe-start (if (markerp start) (marker-position start) start)))
-    (apply orig-fun safe-start args)))
+  "Protejează jit-lock lărgind buffer-ul (widen) și suprimând erorile fatale."
+  (save-restriction
+    (widen)
+    (condition-case nil
+        (let ((safe-start (if (markerp start) (marker-position start) start)))
+          (apply orig-fun safe-start args))
+      (error nil)))) ; Suprimăm eroarea complet pentru a nu bloca editorul
 
 (advice-add 'jit-lock-function :around #'local/safe-jit-lock-function)
 
@@ -3049,8 +3053,9 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
   (add-hook 'prog-mode-hook  'rainbow-delimiters-mode))
 
 (defun local/enable-indent-guides-safely ()
-  "Activează highlight-indent-guides, exceptând bufferele invizibile org-src."
-  (unless (string-match-p "\\` \\*org-src-fontification" (buffer-name))
+  "Activează highlight-indent-guides, exceptând bufferele org-src."
+  (unless (or (string-match-p "\\` \\*org-src-fontification" (buffer-name))
+              (string-match-p "\\*Org Src" (buffer-name)))
     (highlight-indent-guides-mode 1)))
 
 (use-package highlight-indent-guides
@@ -3115,7 +3120,7 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
       (run-hooks (intern (concat (replace-regexp-in-string "-ts" "" major-name) "-hook"))))))
 
 (add-hook 'prog-mode-hook 'run-non-ts-hooks)
-(setq treesit-font-lock-level 4)
+(setq treesit-font-lock-level 3)
 
 (global-set-key (kbd "<f8>")  nil)
 (use-package kirigami

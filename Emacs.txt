@@ -242,11 +242,16 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
 (advice-add 'jit-lock--antiblink-post-command :around #'local/safe-hl-line-highlight)
 
 (defun local/safe-jit-lock-function (orig-fun start &rest args)
-  "Asigură-te că `jit-lock-function` primește un integer, nu un marker."
-  (let ((safe-start (if (markerp start) (marker-position start) start)))
-    (apply orig-fun safe-start args)))
+  "Protejează jit-lock lărgind buffer-ul (widen) și suprimând erorile fatale."
+  (save-restriction
+    (widen)
+    (condition-case nil
+        (let ((safe-start (if (markerp start) (marker-position start) start)))
+          (apply orig-fun safe-start args))
+      (error nil)))) ; Suprimăm eroarea complet pentru a nu bloca editorul
 
 (advice-add 'jit-lock-function :around #'local/safe-jit-lock-function)
+
   #+end_src
 **** Data
 
@@ -4209,8 +4214,9 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
 - Show indent guides. Similar to the package included with doom but allows indent guide characters instead of just setting the background Link [[github:DarthFennec/highlight-indent-guides][DarthFennec/highlight-indent-guides]]
   #+BEGIN_SRC emacs-lisp
 (defun local/enable-indent-guides-safely ()
-  "Activează highlight-indent-guides, exceptând bufferele invizibile org-src."
-  (unless (string-match-p "\\` \\*org-src-fontification" (buffer-name))
+  "Activează highlight-indent-guides, exceptând bufferele org-src."
+  (unless (or (string-match-p "\\` \\*org-src-fontification" (buffer-name))
+              (string-match-p "\\*Org Src" (buffer-name)))
     (highlight-indent-guides-mode 1)))
 
 (use-package highlight-indent-guides
@@ -4289,7 +4295,7 @@ Set up the =compile= package and ensure that compilation output automatically sc
       (run-hooks (intern (concat (replace-regexp-in-string "-ts" "" major-name) "-hook"))))))
 
 (add-hook 'prog-mode-hook 'run-non-ts-hooks)
-(setq treesit-font-lock-level 4)
+(setq treesit-font-lock-level 3)
   #+end_src
 - evalueaza expresia si lanseaza =M-x treesit-install-language-grammar= sau
   #+begin_src emacs-lisp :tangle no
