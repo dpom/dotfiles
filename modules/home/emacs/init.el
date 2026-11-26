@@ -78,27 +78,6 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
     (insert-file-contents (expand-file-name key "~/.config/sops-nix/secrets/"))
     (string-trim (buffer-string))))
 
-(defun local/safe-hl-line-highlight (orig-fun &rest args)
-  "Suprimă silențios erorile de tip args-out-of-range din hl-line."
-  (condition-case nil
-      (apply orig-fun args)
-    (args-out-of-range nil)))
-
-(advice-add 'global-hl-line-highlight :around #'local/safe-hl-line-highlight)
-(advice-add 'hl-line-highlight :around #'local/safe-hl-line-highlight)
-(advice-add 'jit-lock--antiblink-post-command :around #'local/safe-hl-line-highlight)
-
-(defun local/safe-jit-lock-function (orig-fun start &rest args)
-  "Protejează jit-lock lărgind buffer-ul (widen) și suprimând erorile fatale."
-  (save-restriction
-    (widen)
-    (condition-case nil
-        (let ((safe-start (if (markerp start) (marker-position start) start)))
-          (apply orig-fun safe-start args))
-      (error nil)))) ; Suprimăm eroarea complet pentru a nu bloca editorul
-
-(advice-add 'jit-lock-function :around #'local/safe-jit-lock-function)
-
 (use-package exec-path-from-shell
   :ensure t
   :demand t
@@ -429,12 +408,7 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
 
 (global-subword-mode 1)
 (column-number-mode 1)      ; Show the column number
-(add-hook 'prog-mode-hook #'hl-line-mode)
-(add-hook 'text-mode-hook #'hl-line-mode)
-(add-hook 'conf-mode-hook #'hl-line-mode)
 (window-divider-mode 1)
-
-  (add-to-list 'debug-ignored-errors "^.*args-out-of-range.*global-hl-line-highlight.*$")
 
 
 
@@ -999,7 +973,6 @@ provide language-specific keyword completion."
   :ensure nil
   :hook
   (dired-mode-hook . auto-revert-mode)
-  (dired-mode-hook . hl-line-mode)
   (dired-mode-hook . dired-hide-details-mode)
   :custom
   (dired-recursive-copies 'always)
@@ -2850,6 +2823,11 @@ Inserts the generated message at point."
   :type 'string
   :group 'ai)
 
+(use-package acp
+  :ensure t
+  :demand t
+  :vc (:url "https://github.com/xenodium/acp.el" :rev :newest))
+
 (use-package shell-maker
   :ensure t
   :demand t
@@ -3079,48 +3057,6 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
 
 (use-package compile
   :custom (compilation-scroll-output t))
-
-(use-package treesit-auto
-  :ensure t
-  :demand t
-  :custom
-  (treesit-auto-install nil)
-  :config
-  (treesit-auto-add-to-auto-mode-alist 'all)
-  (global-treesit-auto-mode))
-
-
-(dolist (mapping
-           '((bash-mode . bash-ts-mode)
-             (c++-mode . c++-ts-mode)
-             (c-mode . c-ts-mode)
-             (conf-toml-mode . toml-ts-mode)
-             (css-mode . css-ts-mode)
-             (css-mode . css-ts-mode)
-             (go-mode . go-ts-mode)
-             (html-mode. html-ts-mode)
-             (js-json-mode . json-ts-mode)
-             (js2-mode . js-ts-mode)
-             (json-mode . json-ts-mode)
-             (python-mode . python-ts-mode)
-             (rust-mode . rust-ts-mode)
-             (typescript-mode . typescript-ts-mode)
-             (yaml-mode . yaml-ts-mode)))
-    (add-to-list 'major-mode-remap-alist mapping))
-
-(setq treesit-extra-load-path
-      (list (expand-file-name "tree-sitter" user-emacs-directory)
-            ;; Adaugă calea din profilul tău Nix (valabil pentru Home Manager sau System)
-            "/run/current-system/sw/lib/tree-sitter"
-            "~/.nix-profile/lib/tree-sitter"))
-
-(defun run-non-ts-hooks ()
-  (let ((major-name (symbol-name major-mode)))
-    (when (string-match-p ".*-ts-mode" major-name)
-      (run-hooks (intern (concat (replace-regexp-in-string "-ts" "" major-name) "-hook"))))))
-
-(add-hook 'prog-mode-hook 'run-non-ts-hooks)
-(setq treesit-font-lock-level 3)
 
 (global-set-key (kbd "<f8>")  nil)
 (use-package kirigami
@@ -3493,21 +3429,6 @@ Code:
   :demand t
   :config
   (add-to-list 'org-babel-load-languages '(clojure . t)))
-
-(use-package clojure-ts-mode
-  :ensure nil
-  :vc (:url "https://github.com/clojure-emacs/clojure-ts-mode")
-  :mode "\\.\\(clj\\|cljs\\|cljc\\|edn\\|bb\\|ply\\)\\'"
-  :custom
-  (clojure-ts-indent-style 'semantic)
-  (clojure-ts-comment-macro-font-lock-body nil)
-  (clojure-ts-toplevel-inside-comment-form t)
-  :config
-  (setopt clojure-ts-auto-remap t)
-  ;; (require 'flycheck-clj-kondo)
-  )
-(add-to-list 'major-mode-remap-alist '(clojure-mode . clojure-ts-mode)) ; for clojure files default is clojure-mode
-(setq clojure-verify-major-mode nil)
 
 (use-package cider
   :ensure t

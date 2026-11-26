@@ -229,30 +229,6 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
     (insert-file-contents (expand-file-name key "~/.config/sops-nix/secrets/"))
     (string-trim (buffer-string))))
   #+end_src
-- fix hl-line-mode bug:
-  #+begin_src emacs-lisp
-(defun local/safe-hl-line-highlight (orig-fun &rest args)
-  "Suprimă silențios erorile de tip args-out-of-range din hl-line."
-  (condition-case nil
-      (apply orig-fun args)
-    (args-out-of-range nil)))
-
-(advice-add 'global-hl-line-highlight :around #'local/safe-hl-line-highlight)
-(advice-add 'hl-line-highlight :around #'local/safe-hl-line-highlight)
-(advice-add 'jit-lock--antiblink-post-command :around #'local/safe-hl-line-highlight)
-
-(defun local/safe-jit-lock-function (orig-fun start &rest args)
-  "Protejează jit-lock lărgind buffer-ul (widen) și suprimând erorile fatale."
-  (save-restriction
-    (widen)
-    (condition-case nil
-        (let ((safe-start (if (markerp start) (marker-position start) start)))
-          (apply orig-fun safe-start args))
-      (error nil)))) ; Suprimăm eroarea complet pentru a nu bloca editorul
-
-(advice-add 'jit-lock-function :around #'local/safe-jit-lock-function)
-
-  #+end_src
 **** Data
 
 #+begin_src emacs-lisp
@@ -765,14 +741,7 @@ font files.  Then restart Emacs to see the effect.
   #+begin_src emacs-lisp
 (global-subword-mode 1)
 (column-number-mode 1)      ; Show the column number
-(add-hook 'prog-mode-hook #'hl-line-mode)
-(add-hook 'text-mode-hook #'hl-line-mode)
-(add-hook 'conf-mode-hook #'hl-line-mode)
 (window-divider-mode 1)
-  #+end_src
-- dezactiveaza eroare la hl-line-mode:
-  #+begin_src emacs-lisp
-  (add-to-list 'debug-ignored-errors "^.*args-out-of-range.*global-hl-line-highlight.*$")
   #+end_src
 *** desktop
 
@@ -1555,7 +1524,6 @@ emacs has countless search commands in buffers. The problem is that there are to
   :ensure nil
   :hook
   (dired-mode-hook . auto-revert-mode)
-  (dired-mode-hook . hl-line-mode)
   (dired-mode-hook . dired-hide-details-mode)
   :custom
   (dired-recursive-copies 'always)
@@ -3905,6 +3873,11 @@ Inserts the generated message at point."
 **** agent-shell
 
 #+begin_src emacs-lisp
+(use-package acp
+  :ensure t
+  :demand t
+  :vc (:url "https://github.com/xenodium/acp.el" :rev :newest))
+
 (use-package shell-maker
   :ensure t
   :demand t
@@ -4254,7 +4227,7 @@ Set up the =compile= package and ensure that compilation output automatically sc
 
 - set tree-siter
 
-  #+begin_src emacs-lisp
+  #+begin_src emacs-lisp :tangle no
 (use-package treesit-auto
   :ensure t
   :demand t
@@ -4263,7 +4236,6 @@ Set up the =compile= package and ensure that compilation output automatically sc
   :config
   (treesit-auto-add-to-auto-mode-alist 'all)
   (global-treesit-auto-mode))
-
 
 (dolist (mapping
            '((bash-mode . bash-ts-mode)
@@ -4902,8 +4874,8 @@ Code:
 
     #+end_src
 **** set ts-mode:
-
-#+begin_src emacs-lisp
+- disabled because ts-mode still have issues (jt-lock bug)
+#+begin_src emacs-lisp :tangle no
 (use-package clojure-ts-mode
   :ensure nil
   :vc (:url "https://github.com/clojure-emacs/clojure-ts-mode")

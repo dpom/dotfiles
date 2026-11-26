@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.dpom-ollama;
-  version = "0.34.0";
+  version = "0.40.18";
 
   # Prebuilt binaries from the ollama/ollama GitHub release.
   # Kept up to date with bin/update-ollama.
@@ -40,7 +40,7 @@ let
 
   ollama-cpu = mkOllamaBase {
     asset = "ollama-linux-amd64.tar.zst";
-    hash = "sha256-z5WIZyiVmqCZELs03lzKHMWo9oADtVlxl9PywtV8CAQ=";
+    hash = "sha256-uCZJAGy1tU7RI3+i0aJqf5OaT9AxUAM3Way/9/8xWt8=";
   };
 
   # ROCm libraries only; layered over the base binary below.
@@ -49,7 +49,7 @@ let
     inherit version;
     src = pkgs.fetchurl {
       url = "https://github.com/ollama/ollama/releases/download/v${version}/ollama-linux-amd64-rocm.tar.zst";
-      hash = "sha256-mixXd3Oj3TVzNkFOZxdJBiN6w9RDx985E2Tq/z8Ey6c=";
+      hash = "sha256-1ASg+Tamns95BPIo9oz2UCH99F5LZts/uchgOr0gZEc=";
     };
     dontUnpack = true;
     nativeBuildInputs = [ pkgs.zstd ];
