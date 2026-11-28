@@ -2704,6 +2704,9 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
                            local/contacts-file)
         calendar-set-date-style 'iso))
   #+end_src
+
+**** Plan
+
 - helper functions for plan files
   #+begin_src emacs-lisp
 (defmacro make-goto (functionname filename)
@@ -2722,7 +2725,7 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
   (find-file (expand-file-name plan-file local/plan-dir)))
   #+end_src
 
-- keywords
+**** keywords
   #+begin_src emacs-lisp
 (with-eval-after-load 'org
   (customize-set-variable 'org-todo-keywords
@@ -2748,8 +2751,10 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
 
   )
   #+end_src
-- clock
-  #+begin_src emacs-lisp
+
+**** clock
+
+#+begin_src emacs-lisp
 (with-eval-after-load 'org
   (require 'org-clock)
   ;; Save the running clock and all clock history when exiting Emacs, load it on startup
@@ -2779,13 +2784,17 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
       (call-interactively 'org-clock-in)))
   )
   #+end_src
-- contacts
+
+**** contacts
+
   #+begin_src emacs-lisp
 (with-eval-after-load 'org
   (require 'org-contacts)
   (customize-set-variable 'org-contacts-files (list local/contacts-file)))
   #+end_src
-- calendare
+
+**** calendare
+
   #+begin_src emacs-lisp
 (with-eval-after-load 'calendar
   ;; 1. Dezactivează toate categoriile implicite din Emacs
@@ -2812,7 +2821,352 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
           (holiday-fixed 12 25 "Crăciunul")
           (holiday-fixed 12 26 "A doua zi de Crăciun"))))
 #+end_src
-- agenda custom
+
+- Proton
+  #+begin_src emacs-lisp
+(require 'icalendar)
+
+(defvar local/proton-ics-file
+  (expand-file-name "proton-calendar.ics" xdg-data)
+  "Calea către fișierul ICS descărcat din Proton Calendar.")
+
+(defvar local/proton-org-file
+  (expand-file-name "proton-calendar.org" emacs-cache-dir)
+  "Fișierul Org generat din Proton Calendar pentru `org-agenda`.")
+
+(defvar local/proton-past-days 30
+  "Numărul de zile în trecut de la care se păstrează evenimentele în fișierul Org.")
+
+(defvar local/proton-recurrence-months 12
+  "Numărul de luni în viitor pe care se extind evenimentele recurente (RRULE).")
+
+(defun local/proton--unfold-ics (text)
+  "Unește liniile pliate (RFC 5545 line folding) dintr-un string ICS."
+  (replace-regexp-in-string "\r?\n[ \t]" "" text))
+
+(defun local/proton--unescape-ics (text)
+  "Decodează caracterele escapate din câmpurile ICS."
+  (let* ((s (replace-regexp-in-string "\\\\n" "\n" text))
+         (s (replace-regexp-in-string "\\\\," "," s))
+         (s (replace-regexp-in-string "\\\\;" ";" s))
+         (s (replace-regexp-in-string "\\\\\\\\" "\\\\" s)))
+    (string-trim s)))
+
+(defun local/proton--field-value (line)
+  "Returnează partea de după primul `:` dintr-o linie ICS."
+  (when-let ((idx (string-match ":" line)))
+    (substring line (1+ idx))))
+
+(defun local/proton--dt-to-time (dt)
+  "Convertește un plist DT (:year :month :day :hour :min :all-day) în Emacs time (ora locală)."
+  (encode-time (list 0
+                     (or (plist-get dt :min) 0)
+                     (or (plist-get dt :hour) 0)
+                     (plist-get dt :day)
+                     (plist-get dt :month)
+                     (plist-get dt :year)
+                     nil -1 nil)))
+
+(defun local/proton--time-to-dt (time all-day)
+  "Convertește un Emacs time în plist DT păstrând flag-ul ALL-DAY."
+  (let ((dec (decode-time time)))
+    (list :year (nth 5 dec)
+          :month (nth 4 dec)
+          :day (nth 3 dec)
+          :hour (nth 2 dec)
+          :min (nth 1 dec)
+          :all-day all-day)))
+
+(defun local/proton--parse-ics-dt (val)
+  "Parsează o valoare DTSTART/DTEND/UNTIL ICS în plist."
+  (let ((clean (or (local/proton--field-value (string-trim val))
+                   (string-trim val))))
+    (cond
+     ;; Format YYYYMMDD (eveniment pe toată ziua)
+     ((string-match "^\\([0-9]\\{4\\}\\)\\([0-9]\\{2\\}\\)\\([0-9]\\{2\\}\\)$" clean)
+      (list :year (string-to-number (match-string 1 clean))
+            :month (string-to-number (match-string 2 clean))
+            :day (string-to-number (match-string 3 clean))
+            :hour 0 :min 0 :all-day t))
+     ;; Format YYYYMMDDTHHMMSS sau YYYYMMDDTHHMMSSZ
+     ((string-match "^\\([0-9]\\{4\\}\\)\\([0-9]\\{2\\}\\)\\([0-9]\\{2\\}\\)T\\([0-9]\\{2\\}\\)\\([0-9]\\{2\\}\\)[0-9]\\{2\\}\\(Z\\)?$" clean)
+      (let* ((y (string-to-number (match-string 1 clean)))
+             (m (string-to-number (match-string 2 clean)))
+             (d (string-to-number (match-string 3 clean)))
+             (hh (string-to-number (match-string 4 clean)))
+             (mm (string-to-number (match-string 5 clean)))
+             (utc-p (match-string 6 clean))
+             (decoded (if utc-p
+                          (decode-time (encode-time (list 0 mm hh d m y nil -1 "UTC")) t)
+                        (list 0 mm hh d m y nil nil nil))))
+        (list :year (nth 5 decoded)
+              :month (nth 4 decoded)
+              :day (nth 3 decoded)
+              :hour (nth 2 decoded)
+              :min (nth 1 decoded)
+              :all-day nil)))
+     (t nil))))
+
+(defun local/proton--dt-key (dt)
+  "Generează o cheie unică AAAA-LL-ZZ sau AAAA-LL-ZZTHH:MM pentru excluderi (EXDATE)."
+  (if (plist-get dt :all-day)
+      (format "%04d-%02d-%02d"
+              (plist-get dt :year) (plist-get dt :month) (plist-get dt :day))
+    (format "%04d-%02d-%02dT%02d:%02d"
+            (plist-get dt :year) (plist-get dt :month) (plist-get dt :day)
+            (or (plist-get dt :hour) 0) (or (plist-get dt :min) 0))))
+
+(defun local/proton--parse-rrule (rrule-str)
+  "Parsează un string RRULE (ex: FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE) într-un alist."
+  (let ((parts (split-string (string-trim rrule-str) ";" t))
+        (alist '()))
+    (dolist (p parts)
+      (when (string-match "^\\([A-Z0-9]+\\)=\\(.+\\)$" p)
+        (push (cons (match-string 1 p) (match-string 2 p)) alist)))
+    alist))
+
+(defun local/proton--byday-to-dow (code)
+  "Convertește codul ICS BYDAY (SU..SA) în ziua săptămânii Emacs (0=Dum .. 6=Sâm)."
+  (pcase code
+    ("SU" 0) ("MO" 1) ("TU" 2) ("WE" 3) ("TH" 4) ("FR" 5) ("SA" 6)
+    (_ nil)))
+
+(defun local/proton--add-months (time months)
+  "Adaugă MONTHS luni la un Emacs time."
+  (let* ((dec (decode-time time))
+         (total-months (+ (* (nth 5 dec) 12) (1- (nth 4 dec)) months))
+         (ny (/ total-months 12))
+         (nm (1+ (mod total-months 12)))
+         (max-day (calendar-last-day-of-month nm ny))
+         (nd (min (nth 3 dec) max-day)))
+    (encode-time (list (nth 0 dec) (nth 1 dec) (nth 2 dec) nd nm ny nil -1 nil))))
+
+(defun local/proton--cutoff-time ()
+  "Returnează limita inferioară de timp (miezul nopții de acum minus `local/proton-past-days')."
+  (let* ((now-dec (decode-time (current-time)))
+         (today-midnight (encode-time
+                          (list 0 0 0
+                                (nth 3 now-dec)
+                                (nth 4 now-dec)
+                                (nth 5 now-dec)
+                                nil -1 nil))))
+    (time-subtract today-midnight (seconds-to-time (* local/proton-past-days 86400)))))
+
+(defun local/proton--expand-occurrences (start-dt end-dt rrule-str exdates)
+  "Returnează lista de perechi (START-DT . END-DT) pentru un eveniment, filtrată pe intervalul activ."
+  (let* ((start-time (local/proton--dt-to-time start-dt))
+         (duration (when end-dt
+                     (time-subtract (local/proton--dt-to-time end-dt) start-time)))
+         (all-day (plist-get start-dt :all-day))
+         (cutoff-time (local/proton--cutoff-time))
+         (horizon-time (local/proton--add-months (current-time) local/proton-recurrence-months))
+         (ex-set (make-hash-table :test 'equal))
+         (raw-starts '()))
+    (dolist (ex exdates)
+      (let ((parsed-ex (local/proton--parse-ics-dt ex)))
+        (when parsed-ex
+          (puthash (local/proton--dt-key parsed-ex) t ex-set))))
+    (if (not rrule-str)
+        (push start-time raw-starts)
+      (let* ((rule (local/proton--parse-rrule rrule-str))
+             (freq (cdr (assoc "FREQ" rule)))
+             (interval (max 1 (string-to-number (or (cdr (assoc "INTERVAL" rule)) "1"))))
+             (count (when (cdr (assoc "COUNT" rule))
+                      (string-to-number (cdr (assoc "COUNT" rule)))))
+             (until-dt (when (cdr (assoc "UNTIL" rule))
+                         (local/proton--parse-ics-dt (cdr (assoc "UNTIL" rule)))))
+             (until-time (when until-dt (local/proton--dt-to-time until-dt)))
+             (limit-time (if (and until-time (time-less-p until-time horizon-time))
+                             until-time
+                           horizon-time))
+             (bydays (when (cdr (assoc "BYDAY" rule))
+                       (cl-remove-if-not
+                        #'identity
+                        (mapcar (lambda (tok)
+                                  (local/proton--byday-to-dow (substring tok (max 0 (- (length tok) 2)))))
+                                (split-string (cdr (assoc "BYDAY" rule)) "," t)))))
+             (iter 0)
+             (generated 0)
+             (stop nil))
+        (pcase freq
+          ("DAILY"
+           (while (and (not stop) (or (null count) (< generated count)))
+             (let ((t-cur (time-add start-time (seconds-to-time (* iter interval 86400)))))
+               (if (time-less-p limit-time t-cur)
+                   (setq stop t)
+                 (push t-cur raw-starts)
+                 (cl-incf generated))
+               (cl-incf iter))))
+
+          ("WEEKLY"
+           (let* ((start-dec (decode-time start-time))
+                  (start-dow (nth 6 start-dec))
+                  (dows (or bydays (list start-dow)))
+                  (sy (nth 5 start-dec))
+                  (sm (nth 4 start-dec))
+                  (sd (nth 3 start-dec))
+                  (sh (nth 2 start-dec))
+                  (smin (nth 1 start-dec))
+                  ;; Duminica din săptămâna lui DTSTART, la ora evenimentului
+                  (w0-start (time-add (encode-time (list 0 smin sh sd sm sy nil -1 nil))
+                                      (seconds-to-time (* (- start-dow) 86400)))))
+             (while (and (not stop) (or (null count) (< generated count)))
+               (let ((w-base (time-add w0-start (seconds-to-time (* iter interval 7 86400)))))
+                 (dolist (dow (sort (copy-sequence dows) #'<))
+                   (let ((cand (time-add w-base (seconds-to-time (* dow 86400)))))
+                     (when (and (not stop)
+                                (not (time-less-p cand start-time))
+                                (or (null count) (< generated count)))
+                       (if (time-less-p limit-time cand)
+                           (setq stop t)
+                         (push cand raw-starts)
+                         (cl-incf generated))))))
+               (cl-incf iter))))
+
+          ("MONTHLY"
+           (while (and (not stop) (or (null count) (< generated count)))
+             (let ((t-cur (local/proton--add-months start-time (* iter interval))))
+               (if (time-less-p limit-time t-cur)
+                   (setq stop t)
+                 (push t-cur raw-starts)
+                 (cl-incf generated))
+               (cl-incf iter))))
+
+          ("YEARLY"
+           (while (and (not stop) (or (null count) (< generated count)))
+             (let ((t-cur (local/proton--add-months start-time (* iter interval 12))))
+               (if (time-less-p limit-time t-cur)
+                   (setq stop t)
+                 (push t-cur raw-starts)
+                 (cl-incf generated))
+               (cl-incf iter))))
+
+          (_
+           (push start-time raw-starts)))))
+
+    ;; Filtrăm EXDATE și ocurențele mai vechi de `local/proton-past-days'
+    (let ((results '()))
+      (dolist (t-start (nreverse raw-starts))
+        (let* ((s-plist (local/proton--time-to-dt t-start all-day))
+               (key (local/proton--dt-key s-plist))
+               (too-old (time-less-p t-start cutoff-time)))
+          (unless (or too-old (gethash key ex-set))
+            (push (cons s-plist
+                        (when duration
+                          (local/proton--time-to-dt (time-add t-start duration) all-day)))
+                  results))))
+      (nreverse results))))
+
+(defun local/proton--format-org-timestamp (start &optional end)
+  "Formatează un timestamp activ Org din plist-urile START și END."
+  (let* ((sy (plist-get start :year))
+         (sm (plist-get start :month))
+         (sd (plist-get start :day))
+         (s-dow (calendar-day-name (list sm sd sy) t))
+         (s-date (format "%04d-%02d-%02d %s" sy sm sd s-dow)))
+    (if (plist-get start :all-day)
+        (format "<%s>" s-date)
+      (let ((sh (plist-get start :hour))
+            (smin (plist-get start :min)))
+        (if (and end (not (plist-get end :all-day)))
+            (let ((eh (plist-get end :hour))
+                  (emin (plist-get end :min)))
+              (format "<%s %02d:%02d-%02d:%02d>" s-date sh smin eh emin))
+          (format "<%s %02d:%02d>" s-date sh smin))))))
+
+(defun local/sync-proton-calendar ()
+  "Convertește `local/proton-ics-file` (inclusiv RRULE) în heading-uri Org valide."
+  (interactive)
+  (when (file-exists-p local/proton-ics-file)
+    (let* ((raw (with-temp-buffer
+                  (insert-file-contents local/proton-ics-file)
+                  (local/proton--unfold-ics (buffer-string))))
+           (lines (split-string raw "\r?\n"))
+           (in-event nil)
+           (vevent-count 0)
+           (summary nil)
+           (dtstart nil)
+           (dtend nil)
+           (rrule nil)
+           (exdates '())
+           (location nil)
+           (desc nil)
+           (entries '()))
+      (dolist (line lines)
+        (cond
+         ((string= line "BEGIN:VEVENT")
+          (setq in-event t
+                summary nil dtstart nil dtend nil rrule nil exdates '()
+                location nil desc nil)
+          (cl-incf vevent-count))
+         ((string= line "END:VEVENT")
+          (when (and in-event dtstart)
+            (let* ((s (local/proton--parse-ics-dt dtstart))
+                   (e (when dtend (local/proton--parse-ics-dt dtend)))
+                   (title (if (and summary (not (string-empty-p summary)))
+                              (local/proton--unescape-ics summary)
+                            "Eveniment Proton"))
+                   (loc-clean (when (and location (not (string-empty-p location)))
+                                (local/proton--unescape-ics location)))
+                   (desc-clean (when (and desc (not (string-empty-p desc)))
+                                 (local/proton--unescape-ics desc))))
+              (when s
+                (dolist (occ (local/proton--expand-occurrences s e rrule exdates))
+                  (let ((ts (local/proton--format-org-timestamp (car occ) (cdr occ))))
+                    (push (list :ts ts
+                                :title title
+                                :location loc-clean
+                                :desc desc-clean)
+                          entries))))))
+          (setq in-event nil))
+         (in-event
+          (cond
+           ((string-prefix-p "SUMMARY" line)
+            (setq summary (local/proton--field-value line)))
+           ((string-prefix-p "DTSTART" line)
+            (setq dtstart line))
+           ((string-prefix-p "DTEND" line)
+            (setq dtend line))
+           ((string-prefix-p "RRULE:" line)
+            (setq rrule (local/proton--field-value line)))
+           ((string-prefix-p "EXDATE" line)
+            (let ((val (local/proton--field-value line)))
+              (when val
+                (dolist (item (split-string val "," t))
+                  (push item exdates)))))
+           ((string-prefix-p "LOCATION" line)
+            (setq location (local/proton--field-value line)))
+           ((string-prefix-p "DESCRIPTION" line)
+            (setq desc (local/proton--field-value line)))))))
+
+      ;; Tot ce folosește `entries` și `vevent-count` trebuie să fie ÎN INTERIORUL `let*`:
+      (with-temp-file local/proton-org-file
+        (insert "#+TITLE: Proton Calendar\n#+CATEGORY: Proton\n\n")
+        (dolist (ev (nreverse entries))
+          (insert (format "* %s\n  %s\n"
+                          (plist-get ev :title)
+                          (plist-get ev :ts)))
+          (when (plist-get ev :location)
+            (insert (format "  :PROPERTIES:\n  :LOCATION: %s\n  :END:\n"
+                            (plist-get ev :location))))
+          (when (plist-get ev :desc)
+            (insert (format "\n%s\n" (plist-get ev :desc))))
+          (insert "\n")))
+      (when-let ((buf (find-buffer-visiting local/proton-org-file)))
+        (with-current-buffer buf
+          (revert-buffer t t t)))
+      (message "Proton sync: %d VEVENT citite -> %d ocurențe în %s"
+               vevent-count (length entries) local/proton-org-file))))
+
+(with-eval-after-load 'org
+  (add-to-list 'org-agenda-files local/proton-org-file))
+
+(add-hook 'org-agenda-mode-hook #'local/sync-proton-calendar)
+  #+end_src
+
+
+**** agenda custom
+
   #+begin_src emacs-lisp
 (setq org-agenda-custom-commands
       `(("b" "Custom view"
