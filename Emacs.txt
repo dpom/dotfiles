@@ -2488,6 +2488,50 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
 
 (add-hook 'org-babel-after-execute-hook #'local/org-babel-refresh-images)
  #+end_src
+
+*** remarkable
+
+#+begin_src emacs-lisp
+(defcustom local/remarkable-default-folder "/"
+  "Folderul destinație implicit de pe reMarkable Cloud."
+  :type 'string
+  :group 'external)
+
+(defun local/send-file-to-remarkable (file &optional remote-dir)
+  "Trimite FILE (PDF sau EPUB) către reMarkable folosind `rmapi`."
+  (interactive
+   (list (if (derived-mode-p 'dired-mode)
+             (dired-get-file-for-visit)
+           (or (buffer-file-name)
+               (read-file-name "Fișier de trimis pe reMarkable: ")))
+         (read-string (format "Folder reMarkable (implicit %s): "
+                              local/remarkable-default-folder)
+                      nil nil local/remarkable-default-folder)))
+  (let* ((target-dir (if (string-empty-p remote-dir) "/" remote-dir))
+         (ext (downcase (or (file-name-extension file) "")))
+         (file-to-send
+          (cond
+           ((member ext '("pdf" "epub")) file)
+           ((string= ext "org")
+            (with-current-buffer (find-file-noselect file)
+              (org-export-to-file 'epub
+                  (expand-file-name
+                   (concat (file-name-base file) ".epub")
+                   temporary-file-directory))))
+           (t (user-error "Format nesuportat (%s). Folosește PDF, EPUB sau ORG" ext)))))
+    (message "Se trimite %s către reMarkable (%s)..."
+             (file-name-nondirectory file-to-send) target-dir)
+    (make-process
+     :name "rmapi-upload"
+     :buffer "*rmapi-output*"
+     :command (list "rmapi" "put" (expand-file-name file-to-send) target-dir)
+     :sentinel (lambda (proc event)
+                 (when (string= event "finished\n")
+                   (if (= (process-exit-status proc) 0)
+                       (message "Trimis cu succes pe reMarkable: %s"
+                                (file-name-nondirectory file-to-send))
+                     (message "Eroare rmapi (verifică buffer-ul *rmapi-output*)")))))))
+#+end_src
 *** TOC
 
 - add table of content:

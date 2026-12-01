@@ -36,6 +36,7 @@
     ./direnv.nix
     ./dunst.nix
     ./emacs
+    ./firefox.nix
     ./git.nix
     ./hunspell.nix
     ./i3.nix
@@ -47,9 +48,9 @@
     ./swaync.nix
     ./waybar.nix
     ./kanshi.nix
-      ./gemini.nix
-      ./oh-my-pi.nix
-      ./opencode.nix
+    ./gemini.nix
+    ./oh-my-pi.nix
+    ./opencode.nix
   
   ];
   nix = {
@@ -240,14 +241,14 @@
     mimeApps = {
       enable = true;
       defaultApplications = {
-        "text/html" = "brave-browser.desktop";
-        "x-scheme-handler/http" = "brave-browser.desktop";
-        "x-scheme-handler/https" = "brave-browser.desktop";
-        "x-scheme-handler/about" = "brave-browser.desktop";
-        "x-scheme-handler/unknown" = "brave-browser.desktop";
+        "text/html" = "firefox.desktop";
+        "x-scheme-handler/http" = "firefox.desktop";
+        "x-scheme-handler/https" = "firefox.desktop";
+        "x-scheme-handler/about" = "firefox.desktop";
+        "x-scheme-handler/unknown" = "firefox.desktop";
       };
       associations.added = {
-        "image/svg+xml" = "brave-browser.desktop";
+        "image/svg+xml" = "firefox.desktop";
       };
     };
   };

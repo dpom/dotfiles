@@ -39,6 +39,7 @@
     plantuml
     poppler
     ripgrep-all
+    rmapi
     sops
     source-code-pro
     sqls
