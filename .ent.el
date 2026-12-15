@@ -66,13 +66,13 @@ Returns nil if the file does not exist or is not readable."
 (task "update-home"
       :doc "Run home-manager to generate a new version of home config"
       :deps "generate"
-      :action "update-home")
+      :action (concat "cd " ent-project-home "; ./bin/update-home"))
 
 
 (task "update-system"
       :doc "Run nix build to generate a new version of system config"
       :deps "generate"
-      :action "update-system")
+      :action (concat "cd " ent-project-home "; ./bin/update-system $(hostname)"))
 
 (task "nix-clean"
       :doc "Garbage collect in the nix repository"
