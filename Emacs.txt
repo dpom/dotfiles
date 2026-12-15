@@ -2541,6 +2541,12 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
   :custom
   (org-make-toc-insert-custom-ids t))
   #+end_src
+*** adoc
+
+#+begin_src emacs-lisp
+(use-package adoc-mode
+  :ensure t)
+#+end_src
 
 *** Org Specific Menus
 **** notes menu
@@ -3217,7 +3223,6 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
          ((agenda "" ((org-agenda-span 1)
                       (org-deadline-warning-days 0)
                       (org-agenda-block-separator nil)
-                      (org-scheduled-past-days 0)
                       (org-agenda-day-face-function (lambda (date) 'org-agenda-date))
                       (org-agenda-overriding-header "\nToday's agenda\n")))
           (agenda "" ((org-agenda-start-on-weekday nil)
@@ -3239,9 +3244,7 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
                       (org-agenda-entry-types '(:deadline))
                       (org-agenda-skip-function '(org-agenda-skip-entry-if 'todo 'done))
                       (org-agenda-overriding-header "\nUpcoming deadlines (+14d)\n"))))
-
                       )))
-
 #+end_src
 
 - refresh stale agenda before entry commands

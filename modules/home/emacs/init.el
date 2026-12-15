@@ -1801,6 +1801,9 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
   :custom
   (org-make-toc-insert-custom-ids t))
 
+(use-package adoc-mode
+  :ensure t)
+
 (with-eval-after-load 'transient
   (transient-define-prefix local/notes-menu ()
     "notes menu"
@@ -2417,7 +2420,6 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
          ((agenda "" ((org-agenda-span 1)
                       (org-deadline-warning-days 0)
                       (org-agenda-block-separator nil)
-                      (org-scheduled-past-days 0)
                       (org-agenda-day-face-function (lambda (date) 'org-agenda-date))
                       (org-agenda-overriding-header "\nToday's agenda\n")))
           (agenda "" ((org-agenda-start-on-weekday nil)
@@ -2439,7 +2441,6 @@ Works with both file-visiting buffers and temp buffers (e.g. *mermaid-edit*)."
                       (org-agenda-entry-types '(:deadline))
                       (org-agenda-skip-function '(org-agenda-skip-entry-if 'todo 'done))
                       (org-agenda-overriding-header "\nUpcoming deadlines (+14d)\n"))))
-
                       )))
 
 (defun local/org-agenda-refresh-if-stale (&rest _)
