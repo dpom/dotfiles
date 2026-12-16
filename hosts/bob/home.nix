@@ -20,6 +20,7 @@
   home.packages = with pkgs; [
     calibre
     deluge
+    mission-center
     scribus
     simple-scan
     system-config-printer

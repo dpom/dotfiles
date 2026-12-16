@@ -172,6 +172,10 @@
   
   # Configurează libvirtd să permită emularea TPM
   virtualisation.libvirtd.qemu.runAsRoot = true; # Uneori necesar pentru acces la dispozitivele de securitate
+  dpom-mission-center.enable = true;
+  boot.extraModprobeConfig = ''
+      options cros_ec_lpcs force_load=1
+    '';
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "26.05";

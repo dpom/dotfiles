@@ -112,6 +112,11 @@
   ];
   programs.nix-ld.enable = true;
   services.greenclip.enable = true;
+  dpom-mission-center.enable = true;
+    # Înlocuiește cu modulele detectate pe bob (ex. nct6775, coretemp, k10temp)
+    boot.kernelModules = [
+      "nct6775"
+    ];
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "26.05";

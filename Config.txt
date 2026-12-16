@@ -528,6 +528,15 @@ users.users.dan.extraGroups = [ "libvirtd" ];
 virtualisation.libvirtd.qemu.runAsRoot = true; # Uneori necesar pentru acces la dispozitivele de securitate
 #+end_src
 
+**** mission-center
+
+#+begin_src nix :noweb-ref mary-nixos
+dpom-mission-center.enable = true;
+boot.extraModprobeConfig = ''
+    options cros_ec_lpcs force_load=1
+  '';
+#+end_src
+
 *** home
 
 #+begin_src nix :noweb-ref home-configs
@@ -755,6 +764,15 @@ programs.nix-ld.enable = true;
 #+begin_src nix :noweb-ref bob-nixos
 services.greenclip.enable = true;
 #+end_src
+**** mission-center
+
+#+begin_src nix :noweb-ref bob-nixos
+dpom-mission-center.enable = true;
+  # Înlocuiește cu modulele detectate pe bob (ex. nct6775, coretemp, k10temp)
+  boot.kernelModules = [
+    "nct6775"
+  ];
+#+end_src
 
 *** home
 
@@ -797,6 +815,7 @@ services.greenclip.enable = true;
   home.packages = with pkgs; [
     calibre
     deluge
+    mission-center
     scribus
     simple-scan
     system-config-printer
@@ -914,6 +933,7 @@ imports = [
   ./nvidia.nix
   ./greetd.nix
   ./llama-cpp.nix
+  ./mission-center.nix
   ./ollama.nix
   ./podman.nix
   ./proton.nix
@@ -1866,6 +1886,36 @@ Login screen
 }
 #+end_src
 
+** Mission-center
+
+#+begin_src nix :tangle modules/nixos/mission-center.nix
+{ config, lib, pkgs, ... }:
+{
+  options = {
+    dpom-mission-center.enable = lib.mkEnableOption "Mission Center și permisiunile de sistem asociate";
+  };
+
+  config = lib.mkIf config.dpom-mission-center.enable {
+    environment.systemPackages = with pkgs; [
+      mission-center
+      lm_sensors
+    ];
+
+    # Permisiuni pentru consumul CPU (AMD/Intel RAPL) fără root
+    services.udev.extraRules = ''
+      SUBSYSTEM=="powercap", ACTION=="add", RUN+="${pkgs.coreutils}/bin/chmod -R a+r /sys/class/powercap"
+    '';
+
+    # Module kernel pentru traficul de rețea per proces
+    boot.kernelModules = [
+      "inet_diag"
+      "tcp_diag"
+      "udp_diag"
+    ];
+  };
+}
+#+end_src
+
 * Home Modules
 ** Common
 
@@ -2105,7 +2155,6 @@ home.packages = with pkgs; [
   haskellPackages.greenclip
   imagemagick
   lzip
-  mission-center
   networkmanager-openvpn
   networkmanagerapplet
   nix-index

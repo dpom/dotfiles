@@ -28,6 +28,7 @@
     ./nvidia.nix
     ./greetd.nix
     ./llama-cpp.nix
+    ./mission-center.nix
     ./ollama.nix
     ./podman.nix
     ./proton.nix

@@ -195,7 +195,6 @@
     haskellPackages.greenclip
     imagemagick
     lzip
-    mission-center
     networkmanager-openvpn
     networkmanagerapplet
     nix-index
