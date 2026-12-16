@@ -13,8 +13,8 @@
     programs.rofi = {
       enable = true;
       plugins = with pkgs; [rofi-power-menu ];
-      font = lib.mkForce "Aporetic 16";
-      extraConfig = {
+      settings = {
+        font = lib.mkForce "Aporetic 16";
         modi = "window,drun,ssh,combi";
         combi-modi = "window,drun,ssh";
         icon-theme = "Papirus";

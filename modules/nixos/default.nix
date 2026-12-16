@@ -55,7 +55,11 @@
   
   nix.settings = {
     # Enable flakes and new 'nix' command
-    experimental-features = "nix-command flakes ca-derivations";
+    experimental-features = [
+      "nix-command"
+      "flakes"
+      "ca-derivations"
+    ];
     # Deduplicate and optimize nix store
     auto-optimise-store = true;
   };
@@ -167,7 +171,6 @@
     htop
     localsend
     mc
-    nitrogen
     nixd
     openspec
     openssh

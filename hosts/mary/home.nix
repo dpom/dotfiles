@@ -19,6 +19,12 @@
   dpom-swaync.enable = true;
   dpom-waybar.enable = true;
 
+  home.packages = with pkgs; [
+    calibre
+    deluge
+    scribus
+  ];
+
   systemd.user.targets.tray = {
     Unit = {
       Description = "Home Manager System Tray";

@@ -46,21 +46,21 @@ This file contains the configuration for all of my hosts. It is an Org file writ
 
 - nix ecosistem:
   #+begin_src nix
-nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 # nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 nixos-hardware.url = "github:NixOS/nixos-hardware/master";
   #+end_src
 - home manager:
   #+begin_src nix
 home-manager = {
-  url = "github:nix-community/home-manager/release-26.05";
+  url = "github:nix-community/home-manager/release-26.11";
   inputs.nixpkgs.follows = "nixpkgs";
 };
   #+end_src
 - stylix
   #+begin_src nix
 stylix = {
-  url = "github:danth/stylix/release-26.05";
+  url = "github:danth/stylix/release-26.11";
   inputs.nixpkgs.follows = "nixpkgs";
 };
   #+end_src
@@ -86,15 +86,6 @@ sops-nix = {
   inputs.nixpkgs.follows = "nixpkgs";
 };
   #+end_src
-- solaar (logitech)
-  #+begin_src nix
-solaar = {
-  url = "https://flakehub.com/f/Svenum/Solaar-Flake/*.tar.gz"; # For latest stable version
-  #url = "https://flakehub.com/f/Svenum/Solaar-Flake/0.1.1.tar.gz"; # uncomment line for solaar version 1.1.13
-  # url = "github:Svenum/Solaar-Flake/main"; # Uncomment line for latest unstable version
-  inputs.nixpkgs.follows = "nixpkgs";
-};
-   #+end_src
 - cute-sway-recorder
   #+begin_src nix
 cute-sway-recorder = {
@@ -136,7 +127,6 @@ pkgsFor = lib.genAttrs (import systems) (
     inherit system;
     config = {
       allowUnfree = true;
-      pulseaudio = true;
     };
     overlays = [
        nixgl.overlay
@@ -575,6 +565,12 @@ virtualisation.libvirtd.qemu.runAsRoot = true; # Uneori necesar pentru acces la 
   dpom-swaync.enable = true;
   dpom-waybar.enable = true;
 
+  home.packages = with pkgs; [
+    calibre
+    deluge
+    scribus
+  ];
+
   systemd.user.targets.tray = {
     Unit = {
       Description = "Home Manager System Tray";
@@ -797,7 +793,6 @@ services.greenclip.enable = true;
   home.packages = with pkgs; [
     calibre
     deluge
-    proton-vpn
     scribus
     simple-scan
     system-config-printer
@@ -947,7 +942,11 @@ environment.etc =
 
 nix.settings = {
   # Enable flakes and new 'nix' command
-  experimental-features = "nix-command flakes ca-derivations";
+  experimental-features = [
+    "nix-command"
+    "flakes"
+    "ca-derivations"
+  ];
   # Deduplicate and optimize nix store
   auto-optimise-store = true;
 };
@@ -1099,7 +1098,6 @@ environment.systemPackages = with pkgs; [
   htop
   localsend
   mc
-  nitrogen
   nixd
   openspec
   openssh
@@ -1622,27 +1620,22 @@ Login screen
 #+begin_src nix :tangle modules/nixos/solaar.nix
 {
   config,
-  inputs,
   lib,
-  pkgs,
   ...
 }:
 {
-  imports = [
-    inputs.solaar.nixosModules.default
-  ];
-
   options = {
     dpom-solaar.enable = lib.mkEnableOption "Add solaar service";
   };
 
   config = lib.mkIf config.dpom-solaar.enable {
-    services.solaar = {
-      enable = true; # Enable the service
-      package = pkgs.solaar; # The package to use
-      window = "hide"; # Show the window on startup (show, *hide*, only [window only])
-      batteryIcons = "regular"; # Which battery icons to use (*regular*, symbolic, solaar)
-      extraArgs = ""; # Extra arguments to pass to solaar on startup
+    programs.solaar = {
+      enable = true;
+      userService = {
+        enable = true;
+        window = "hide"; # show, hide, only
+        batteryIcons = "regular"; # regular, symbolic, solaar
+      };
     };
   };
 }
@@ -3274,8 +3267,8 @@ in
     programs.rofi = {
       enable = true;
       plugins = with pkgs; [rofi-power-menu ];
-      font = lib.mkForce "Aporetic 16";
-      extraConfig = {
+      settings = {
+        font = lib.mkForce "Aporetic 16";
         modi = "window,drun,ssh,combi";
         combi-modi = "window,drun,ssh";
         icon-theme = "Papirus";

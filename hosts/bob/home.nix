@@ -20,7 +20,6 @@
   home.packages = with pkgs; [
     calibre
     deluge
-    proton-vpn
     scribus
     simple-scan
     system-config-printer
