@@ -323,7 +323,11 @@ networking = {
 
 #+begin_src nix :noweb-ref mary-nixos
 # dpom-docker.enable = true;
-dpom-greetd.enable = true;
+systemd.defaultUnit = lib.mkForce "graphical.target";
+services.displayManager.sddm = {
+  enable = true;
+  wayland.enable = true;
+};
 dpom-solaar.enable = true;
 dpom-sway.enable = true;
 dpom-videorec.enable = true;
@@ -478,7 +482,7 @@ services.syncthing = {
 #+begin_src nix :noweb-ref mary-nixos
 hardware.fw-fanctrl = {
   enable = true;
-  config = {
+  settings = {
     defaultStrategy = "agile";
   };
   disableBatteryTempCheck = false;

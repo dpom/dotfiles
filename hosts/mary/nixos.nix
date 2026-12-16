@@ -35,7 +35,11 @@
   };
   
   # dpom-docker.enable = true;
-  dpom-greetd.enable = true;
+  systemd.defaultUnit = lib.mkForce "graphical.target";
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+  };
   dpom-solaar.enable = true;
   dpom-sway.enable = true;
   dpom-videorec.enable = true;
@@ -144,7 +148,7 @@
   
   hardware.fw-fanctrl = {
     enable = true;
-    config = {
+    settings = {
       defaultStrategy = "agile";
     };
     disableBatteryTempCheck = false;
