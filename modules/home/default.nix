@@ -273,45 +273,45 @@
       "brave"
     ];
   };
-    # Serviciul oneshot care descarca fisierul .ics
-    systemd.user.services.fetch-proton-calendar = {
-      Unit = {
-        Description = "Descarca calendarul Proton ICS";
-        After = [ "network-online.target" "sops-nix.service" ];
-        Wants = [ "network-online.target" ];
-      };
-  
-      Service = {
-        Type = "oneshot";
-        # Folosim curl -K - pentru a pasa URL-ul prin stdin, evitand expunerea in `ps`
-        ExecStart = pkgs.writeShellScript "fetch-proton-ics" ''
-          set -euo pipefail
-          SECRET_PATH="${config.sops.secrets.proton_calendar_ics_url.path}"
-          OUT_DIR="$HOME/.local/share"
-          mkdir -p "$OUT_DIR"
-  
-          printf 'url = "%s"\n' "$(cat "$SECRET_PATH")" | \
-            ${pkgs.curl}/bin/curl -fsSL -K - -o "$OUT_DIR/proton-calendar.ics.tmp"
-  
-          mv "$OUT_DIR/proton-calendar.ics.tmp" "$OUT_DIR/proton-calendar.ics"
-        '';
-      };
+  # Serviciul oneshot care descarca fisierul .ics
+  systemd.user.services.fetch-proton-calendar = {
+    Unit = {
+      Description = "Descarca calendarul Proton ICS";
+      After = [ "network-online.target" "sops-nix.service" ];
+      Wants = [ "network-online.target" ];
     };
   
-    #  Timer-ul care ruleaza serviciul periodic
-    systemd.user.timers.fetch-proton-calendar = {
-      Unit = {
-        Description = "Actualizeaza periodic calendarul Proton ICS";
-      };
-      Timer = {
-        OnBootSec = "2m";
-        OnUnitActiveSec = "30m";
-        Persistent = true;
-      };
-      Install = {
-        WantedBy = [ "timers.target" ];
-      };
+    Service = {
+      Type = "oneshot";
+      # Folosim curl -K - pentru a pasa URL-ul prin stdin, evitand expunerea in `ps`
+      ExecStart = pkgs.writeShellScript "fetch-proton-ics" ''
+        set -euo pipefail
+        SECRET_PATH="${config.sops.secrets.proton_calendar_ics_url.path}"
+        OUT_DIR="$HOME/.local/share"
+        mkdir -p "$OUT_DIR"
+  
+        printf 'url = "%s"\n' "$(cat "$SECRET_PATH")" | \
+          ${pkgs.curl}/bin/curl -fsSL -K - -o "$OUT_DIR/proton-calendar.ics.tmp"
+  
+        mv "$OUT_DIR/proton-calendar.ics.tmp" "$OUT_DIR/proton-calendar.ics"
+      '';
     };
+  };
+  
+  #  Timer-ul care ruleaza serviciul periodic
+  systemd.user.timers.fetch-proton-calendar = {
+    Unit = {
+      Description = "Actualizeaza periodic calendarul Proton ICS";
+    };
+    Timer = {
+      OnBootSec = "2m";
+      OnUnitActiveSec = "30m";
+      Persistent = true;
+    };
+    Install = {
+      WantedBy = [ "timers.target" ];
+    };
+  };
   programs.mu.enable = true;
   programs.msmtp.enable = true;
   

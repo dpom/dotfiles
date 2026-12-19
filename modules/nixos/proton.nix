@@ -26,6 +26,18 @@
     # Make sure the authentication agent starts automatically
     security.polkit.enable = true;
 
+    systemd.user.services.protonvpn = {
+      description = "Proton VPN";
+      wantedBy = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.proton-vpn}/bin/protonvpn-app";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
     # systemd.user.services.protonmail-bridge = {
     #   description = "Proton Mail Bridge Daemon";
     #   wantedBy = [ "graphical-session.target" ];
