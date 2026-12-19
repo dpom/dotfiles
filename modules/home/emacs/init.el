@@ -3220,7 +3220,8 @@ Inserts the generated message at point."
   :config
   (setq agent-shell-google-authentication
       (agent-shell-google-make-authentication :login t))
-  (setq agent-shell-prefer-viewport-interaction t))
+  (setq agent-shell-prefer-viewport-interaction t)
+  (setq agent-shell-preferred-agent-config '(preselect . opencode)))
 
 (with-eval-after-load 'transient
   (transient-define-prefix local/ai-menu ()

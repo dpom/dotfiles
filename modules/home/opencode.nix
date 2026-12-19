@@ -87,7 +87,7 @@ let
     {
       "$schema": "https://opencode.ai/config.json",
       "model": "opencode/big-pickle",
-      "default_agent": "plan",
+      "default_agent": "build",
       "permission": {
          "*": "allow",
          "edit": "allow",
