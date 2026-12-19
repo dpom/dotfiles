@@ -33,6 +33,7 @@
     ./stylix.nix
     ./ai.nix
     ./bash.nix
+    ./deluge.nix
     ./direnv.nix
     ./dunst.nix
     ./emacs
