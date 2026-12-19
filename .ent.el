@@ -49,6 +49,37 @@ Returns nil if the file does not exist or is not readable."
 
 
 
+(task "check-emacs"
+      :doc "Byte-compile the tangled Emacs config"
+      :deps "generate verify-init"
+      :action (lambda ()
+                (let ((file (expand-file-name "modules/home/emacs/init.el"
+                                              ent-project-home))
+                      (byte-compile-warnings nil)
+                      (forms 0)
+                      (errors nil))
+                  (with-temp-buffer
+                    (insert-file-contents file)
+                    (goto-char (point-min))
+                    (condition-case err
+                        (while (not (eobp))
+                          (byte-compile-sexp (read (current-buffer)))
+                          (setq forms (1+ forms)))
+                      (end-of-file nil)
+                      (error (push err errors))))
+                  (if errors
+                      (error "Emacs config check failed: %S" errors)
+                    (insert (format "emacs config ok (%d forms)\n" forms))))))
+
+
+(task "check-nix"
+      :doc "Syntax-check all Nix files"
+      :deps "generate"
+      :action (concat "cd " ent-project-home
+                      " && for f in $(git ls-files '*.nix'); do nix-instantiate --parse \"$f\" > /dev/null || exit 1; done"
+                      " && echo 'nix files ok'"))
+
+
 (task "update-inputs"
       :doc "Update flakes inputs"
       :deps "generate"
@@ -65,13 +96,13 @@ Returns nil if the file does not exist or is not readable."
 
 (task "update-home"
       :doc "Run home-manager to generate a new version of home config"
-      :deps "generate"
+      :deps "check-nix check-emacs"
       :action (concat "cd " ent-project-home "; ./bin/update-home"))
 
 
 (task "update-system"
       :doc "Run nix build to generate a new version of system config"
-      :deps "generate"
+      :deps "check-nix"
       :action (concat "cd " ent-project-home "; ./bin/update-system $(hostname)"))
 
 (task "nix-clean"

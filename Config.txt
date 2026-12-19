@@ -641,7 +641,6 @@ dpom-solaar.enable = true;
 dpom-xserver.enable = true;
 dpom-cdrom.enable = true;
 dpom-proton.enable = true;
-dpom-mission-center.enable = true;
 #+end_src
 
 **** bootloader

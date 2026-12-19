@@ -454,7 +454,7 @@ Call ORIG-FN with ARGS and suppress the output.  Usage:
    (progn
       (setq x-select-enable-clipboard t)
       (customize-set-variable 'x-select-enable-clipboard-manager t)
-      (defun xsel-cut-function (text &optional push)
+      (defun xsel-cut-function (text &optional _push)
         (with-temp-buffer
           (insert text)
           (call-process-region (point-min) (point-max) "xsel" nil 0 nil "--clipboard" "--input")))
@@ -1488,7 +1488,8 @@ Cheia BibTeX generată va avea formatul autorAnCuvantTitlu (ex: knuth1997Art)."
 (defun local/insert-bibtex-from-doi (doi)
   "Get a BibTeX entry from the DOI"
   (interactive "MDOI: ")
-  (let ((url-mime-accept-string "text/bibliography;style=bibtex"))
+  (let ((url-mime-accept-string "text/bibliography;style=bibtex")
+        bibtex-entry)
     (with-current-buffer
         (url-retrieve-synchronously
          (format "http://dx.doi.org/%s"
@@ -1499,9 +1500,9 @@ Cheia BibTeX generată va avea formatul autorAnCuvantTitlu (ex: knuth1997Art)."
             (buffer-substring
              (string-match "@" (buffer-string))
              (point)))
-      (kill-buffer (current-buffer))))
-  (insert (decode-coding-string bibtex-entry 'utf-8))
-  (bibtex-fill-entry))
+      (kill-buffer (current-buffer)))
+    (insert (decode-coding-string bibtex-entry 'utf-8))
+    (bibtex-fill-entry)))
 
 (use-package citar
   :ensure t
@@ -2562,8 +2563,8 @@ commands fail with `(wrong-type-argument stringp nil)'."
   (pcase lemacs-docker-executable
     ('docker
      (setq dockerfile-mode-command "docker"))
-    ('podman
-     (setq dockerfile-docker-command "podman"))))
+     ('podman
+      (setq dockerfile-mode-command "podman"))))
 
 (use-package ledger-mode
   :ensure t
@@ -2921,8 +2922,6 @@ If FULL is not nil, return all source files."
                        :optional nil))))
 
 (with-eval-after-load 'gptel
-  (get 'gptel-tools 'variable-documentation)
-
   (gptel-make-tool
    :name "emacs_variable_properties"
    :include t
@@ -4519,6 +4518,9 @@ Detectează contextul atât în `python-mode` cât și în `clojure-mode` (Basil
     :config
     (add-to-list 'org-babel-load-languages '(graphql . t)))
 
+(defvar-local local/markdown-edit-parent nil
+  "Cons (PARENT-BUFFER . OPENING-LINE) for mermaid edit session.")
+
 (use-package markdown-mode
   :ensure t
   :bind (:map markdown-mode-map
@@ -4573,9 +4575,7 @@ Detectează contextul atât în `python-mode` cât și în `clojure-mode` (Basil
             (user-error "pandoc failed (exit %d): %s" exit-code
                         (with-current-buffer "*pandoc-errors*" (buffer-string))))
         (kill-buffer "*pandoc-errors*"))
-      (eww-open-file html-file)))
-  (defvar-local local/markdown-edit-parent nil
-    "Cons (PARENT-BUFFER . OPENING-LINE) for mermaid edit session.")
+       (eww-open-file html-file)))
   (defun local/markdown-edit-mermaid ()
     "Edit the mermaid code block at point in a dedicated mermaid-mode buffer.
   In markdown-mode: extracts the block and opens it for editing.
@@ -4828,3 +4828,7 @@ Detectează contextul atât în `python-mode` cât și în `clojure-mode` (Basil
   :init
   ;; Defer starting the server until after Emacs has finished initializing
   (add-hook 'emacs-startup-hook #'local/server-start))
+
+;; Local Variables:
+;; byte-compile-warnings: nil
+;; End:

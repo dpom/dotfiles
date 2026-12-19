@@ -9,7 +9,6 @@
   dpom-xserver.enable = true;
   dpom-cdrom.enable = true;
   dpom-proton.enable = true;
-  dpom-mission-center.enable = true;
     # Bootloader.
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
