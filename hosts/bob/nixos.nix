@@ -31,6 +31,7 @@
     # allow org-roam web ui
     firewall.allowedTCPPorts = [ 35901 ];
     firewall.trustedInterfaces = [ "proton0" ];
+    firewall.checkReversePath = "loose";
     };
   
   users.users.git = {

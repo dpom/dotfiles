@@ -30,9 +30,13 @@
       "192.168.0.100" = [ "bob" "bob.dpom.net" "archie" "archie.dpom.net"];
       "192.168.0.110" = [ "remarkable"];
     };
-    # Optional: Open the  ollama default port if you want to access it from other devices
-    firewall.allowedTCPPorts = [ 11434 ];
-    networking.firewall.trustedInterfaces = [ "proton0" ];
+    firewall = {
+      allowedTCPPorts = [
+        11434  # Open the  ollama default port if you want to access it from other devices
+      ];
+      trustedInterfaces = [ "proton0" ];
+      checkReversePath = "loose";
+    };
   };
   
   # dpom-docker.enable = true;

@@ -16,7 +16,7 @@
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
       DisablePocket = true;
-      DisableFirefoxAccounts = true;
+      DisableFirefoxAccounts = false;
       DisableFirefoxScreenshots = false;
       OverrideFirstRunPage = "";
       OverridePostUpdatePage = "";

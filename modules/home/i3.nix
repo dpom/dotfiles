@@ -106,7 +106,7 @@ in
             "${modifier}+Shift+q" = "kill";
 
             # Screenshot
-            "Print" = "maim --format=png --window $(xdotool getactivewindow) \"$HOME/Pictures/$(date -u +'%Y%m%d-%H%M%SZ')-screenshot.png\"";
+            "Print" = "exec --no-startup-id maim --format=png --window $(xdotool getactivewindow) \"$HOME/Media/Pictures/$(date -u +%s)-screenshot.png\"";
 
             # Volume
             "XF86AudioRaiseVolume" = "exec 'pactl set-sink-volume @DEFAULT_SINK@ +1%' && $refresh_i3status";
