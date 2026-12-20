@@ -3690,10 +3690,11 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
       :ensure t)
 
 (use-package elisp-autofmt
-  :ensure t
+  :ensure nil
   :demand t
-  :vc (:url "https://github.com/emacsmirror/elisp-autofmt")
-  :commands (elisp-autofmt-mode elisp-autofmt-buffer))
+  :commands (elisp-autofmt-mode elisp-autofmt-buffer)
+  :config
+  (setq elisp-autofmt-python-bin (executable-find "python3")))
 
 (add-to-list 'org-babel-load-languages '(emacs-lisp . t))
 

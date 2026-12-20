@@ -1226,7 +1226,7 @@ options = {
 }:
 let
   cfg = config.dpom-ollama;
-  version = "0.40.18";
+  version = "0.40.25";
 
   # Prebuilt binaries from the ollama/ollama GitHub release.
   # Kept up to date with bin/update-ollama.
@@ -1260,7 +1260,7 @@ let
 
   ollama-cpu = mkOllamaBase {
     asset = "ollama-linux-amd64.tar.zst";
-    hash = "sha256-uCZJAGy1tU7RI3+i0aJqf5OaT9AxUAM3Way/9/8xWt8=";
+    hash = "sha256-SNrkcOLPSl1C023PipNk+s70vSd78qel51GKmZHU75k=";
   };
 
   # ROCm libraries only; layered over the base binary below.
@@ -1269,7 +1269,7 @@ let
     inherit version;
     src = pkgs.fetchurl {
       url = "https://github.com/ollama/ollama/releases/download/v${version}/ollama-linux-amd64-rocm.tar.zst";
-      hash = "sha256-1ASg+Tamns95BPIo9oz2UCH99F5LZts/uchgOr0gZEc=";
+      hash = "sha256-fyB4qFFb+28BonJGngEuYCrGlX4FxLE25Ex1X1rVsmU=";
     };
     dontUnpack = true;
     nativeBuildInputs = [ pkgs.zstd ];
@@ -3409,6 +3409,16 @@ let
       "$schema": "https://opencode.ai/config.json",
       "model": "opencode/big-pickle",
       "default_agent": "build",
+      "formatter": {
+        "nixfmt": {
+          "command": [ "nixfmt", "$FILE" ],
+          "extensions": [ ".nix" ]
+        },
+        "elisp-autofmt": {
+          "command": [ "elisp-autofmt", "$FILE" ],
+          "extensions": [ ".el" ]
+        }
+      },
       "permission": {
          "*": "allow",
          "edit": "allow",
@@ -4506,6 +4516,12 @@ programs.swayr = {
   emacsPackage,
   ...
 }:
+let
+  elispAutofmtCli = pkgs.writeShellScriptBin "elisp-autofmt" ''
+    exec ${pkgs.python3}/bin/python3 \
+      ${pkgs.emacsPackages.elisp-autofmt}/share/emacs/site-lisp/elpa/elisp-autofmt-${pkgs.emacsPackages.elisp-autofmt.version}/elisp-autofmt.py "$@"
+  '';
+in
 {
 
   home.packages = with pkgs; [
@@ -4517,6 +4533,7 @@ programs.swayr = {
     clojure-lsp
     cmake
     d2
+    elispAutofmtCli
     fd
     ffmpegthumbnailer
     gcc
@@ -4539,6 +4556,7 @@ programs.swayr = {
     pandoc
     plantuml
     poppler
+    python3
     ripgrep-all
     rmapi
     sops
@@ -4562,6 +4580,7 @@ programs.swayr = {
     });
   extraPackages = epkgs: [
       epkgs.clojure-ts-mode
+      epkgs.elisp-autofmt
       epkgs.mu4e
       epkgs.pdf-tools
       epkgs.treesit-grammars.with-all-grammars

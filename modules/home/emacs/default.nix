@@ -5,6 +5,12 @@
   emacsPackage,
   ...
 }:
+let
+  elispAutofmtCli = pkgs.writeShellScriptBin "elisp-autofmt" ''
+    exec ${pkgs.python3}/bin/python3 \
+      ${pkgs.emacsPackages.elisp-autofmt}/share/emacs/site-lisp/elpa/elisp-autofmt-${pkgs.emacsPackages.elisp-autofmt.version}/elisp-autofmt.py "$@"
+  '';
+in
 {
 
   home.packages = with pkgs; [
@@ -16,6 +22,7 @@
     clojure-lsp
     cmake
     d2
+    elispAutofmtCli
     fd
     ffmpegthumbnailer
     gcc
@@ -38,6 +45,7 @@
     pandoc
     plantuml
     poppler
+    python3
     ripgrep-all
     rmapi
     sops
@@ -61,6 +69,7 @@
     });
   extraPackages = epkgs: [
       epkgs.clojure-ts-mode
+      epkgs.elisp-autofmt
       epkgs.mu4e
       epkgs.pdf-tools
       epkgs.treesit-grammars.with-all-grammars

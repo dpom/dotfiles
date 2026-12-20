@@ -88,6 +88,16 @@ let
       "$schema": "https://opencode.ai/config.json",
       "model": "opencode/big-pickle",
       "default_agent": "build",
+      "formatter": {
+        "nixfmt": {
+          "command": [ "nixfmt", "$FILE" ],
+          "extensions": [ ".nix" ]
+        },
+        "elisp-autofmt": {
+          "command": [ "elisp-autofmt", "$FILE" ],
+          "extensions": [ ".el" ]
+        }
+      },
       "permission": {
          "*": "allow",
          "edit": "allow",
