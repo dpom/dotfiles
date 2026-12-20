@@ -32,6 +32,7 @@
     };
     # Optional: Open the  ollama default port if you want to access it from other devices
     firewall.allowedTCPPorts = [ 11434 ];
+    networking.firewall.trustedInterfaces = [ "proton0" ];
   };
   
   # dpom-docker.enable = true;
