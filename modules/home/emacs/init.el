@@ -3791,7 +3791,8 @@ Code:
 (use-package clojure-mode
   :ensure t
   :mode
-   "\\.\\(clj\\|edn\\|bb\\|ply\\)\\'"
+   "\\.\\(clj\\|bb\\|ply\\)\\'"
+   ("\\.edn\\'" . edn-mode)
    ("\\.cljc\\'" . clojurec-mode)
    ("\\.cljs\\'" . clojurescript-mode)
   :custom

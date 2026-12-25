@@ -58,10 +58,10 @@
         };
 
         # Read on reMarkable (unofficial) - trimite articole web ca EPUB pe reMarkable 2
-        "remarkable-firefox@lilleengen.io" = {
-          install_url = "https://addons.mozilla.org/firefox/downloads/latest/read-on-remarkable-unofficial/latest.xpi";
+        "remarkable@schutter.xyz" = {
+          install_url = "https://addons.mozilla.org/firefox/downloads/latest/unofficial-remarkable/latest.xpi";
           installation_mode = "force_installed";
-          private_browsing = false;
+          private_browsing = true;
         };
       };
     };
